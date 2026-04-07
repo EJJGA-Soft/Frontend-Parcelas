@@ -1,4 +1,10 @@
-import { buildApiUrl } from '../config/api.config';
+import { buildApiUrl } from "../config/api.config";
+import { isMockEnabled } from "./mock-config";
+import {
+  mockGetParcelasEliminadas,
+  mockGetAllLogs,
+  mockGetLogsByUsuario,
+} from "./mock-services";
 
 export interface LogEntry {
   id_log?: string | bigint;
@@ -31,14 +37,24 @@ export interface ApiResponse<T> {
 }
 
 // Obtener historial de parcelas eliminadas
-export const getParcelasEliminadas = async (limit: number = 50): Promise<LogEntry[]> => {
+export const getParcelasEliminadas = async (
+  limit: number = 50,
+): Promise<LogEntry[]> => {
+  // Usar mock si está habilitado
+  if (isMockEnabled()) {
+    return mockGetParcelasEliminadas(limit);
+  }
+
   try {
-    const response = await fetch(buildApiUrl(`/api/logs/parcelas-eliminadas?limit=${limit}`), {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
+    const response = await fetch(
+      buildApiUrl(`/api/logs/parcelas-eliminadas?limit=${limit}`),
+      {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
       },
-    });
+    );
 
     if (!response.ok) {
       throw new Error(`Error HTTP: ${response.status}`);
@@ -47,22 +63,32 @@ export const getParcelasEliminadas = async (limit: number = 50): Promise<LogEntr
     const result: ApiResponse<LogEntry[]> = await response.json();
     return result.data;
   } catch (error) {
-    console.error('Error al obtener historial de parcelas eliminadas:', error);
+    console.error("Error al obtener historial de parcelas eliminadas:", error);
     throw error;
   }
 };
 
 // Obtener todos los logs
 export const getAllLogs = async (limit?: number): Promise<LogEntry[]> => {
+  // Usar mock si está habilitado
+  if (isMockEnabled()) {
+    return mockGetAllLogs(limit);
+  }
+
+  // Usar mock si está habilitado
+  if (isMockEnabled()) {
+    return mockGetAllLogs(limit);
+  }
+
   try {
-    const url = limit 
+    const url = limit
       ? buildApiUrl(`/api/logs?limit=${limit}`)
-      : buildApiUrl('/api/logs');
-      
+      : buildApiUrl("/api/logs");
+
     const response = await fetch(url, {
-      method: 'GET',
+      method: "GET",
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
       },
     });
 
@@ -73,22 +99,30 @@ export const getAllLogs = async (limit?: number): Promise<LogEntry[]> => {
     const result: ApiResponse<LogEntry[]> = await response.json();
     return result.data;
   } catch (error) {
-    console.error('Error al obtener logs:', error);
+    console.error("Error al obtener logs:", error);
     throw error;
   }
 };
 
 // Obtener logs por usuario
-export const getLogsByUsuario = async (id_usuario: number, limit?: number): Promise<LogEntry[]> => {
+export const getLogsByUsuario = async (
+  id_usuario: number,
+  limit?: number,
+): Promise<LogEntry[]> => {
+  // Usar mock si está habilitado
+  if (isMockEnabled()) {
+    return mockGetLogsByUsuario(id_usuario, limit);
+  }
+
   try {
-    const url = limit 
+    const url = limit
       ? buildApiUrl(`/api/logs/usuario/${id_usuario}?limit=${limit}`)
       : buildApiUrl(`/api/logs/usuario/${id_usuario}`);
-      
+
     const response = await fetch(url, {
-      method: 'GET',
+      method: "GET",
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
       },
     });
 
@@ -99,22 +133,25 @@ export const getLogsByUsuario = async (id_usuario: number, limit?: number): Prom
     const result: ApiResponse<LogEntry[]> = await response.json();
     return result.data;
   } catch (error) {
-    console.error('Error al obtener logs del usuario:', error);
+    console.error("Error al obtener logs del usuario:", error);
     throw error;
   }
 };
 
 // Obtener logs por acción
-export const getLogsByAccion = async (accion: string, limit?: number): Promise<LogEntry[]> => {
+export const getLogsByAccion = async (
+  accion: string,
+  limit?: number,
+): Promise<LogEntry[]> => {
   try {
-    const url = limit 
+    const url = limit
       ? buildApiUrl(`/api/logs/accion/${accion}?limit=${limit}`)
       : buildApiUrl(`/api/logs/accion/${accion}`);
-      
+
     const response = await fetch(url, {
-      method: 'GET',
+      method: "GET",
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
       },
     });
 
@@ -125,7 +162,7 @@ export const getLogsByAccion = async (accion: string, limit?: number): Promise<L
     const result: ApiResponse<LogEntry[]> = await response.json();
     return result.data;
   } catch (error) {
-    console.error('Error al obtener logs por acción:', error);
+    console.error("Error al obtener logs por acción:", error);
     throw error;
   }
 };

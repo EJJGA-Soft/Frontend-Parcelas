@@ -92,12 +92,12 @@ function Parcelas() {
       } catch (responsableError) {
         console.warn(
           "No se pudieron obtener parcelas con responsables, usando endpoint básico:",
-          responsableError
+          responsableError,
         );
 
         // Fallback: usar endpoint básico y transformar los datos
         const response = await fetch(
-          buildApiUrl(API_CONFIG.ENDPOINTS.PARCELAS, "/")
+          buildApiUrl(API_CONFIG.ENDPOINTS.PARCELAS, "/"),
         );
         if (!response.ok) {
           throw new Error(`Error HTTP: ${response.status}`);
@@ -160,7 +160,7 @@ function Parcelas() {
     } catch (err) {
       console.error("Error al cargar parcelas:", err);
       setError(
-        "Error al cargar las parcelas. Verifica que el servidor esté corriendo."
+        "Error al cargar las parcelas. Verifica que el servidor esté corriendo.",
       );
       setParcelas([]);
     } finally {
@@ -188,14 +188,14 @@ function Parcelas() {
       setUsuarios(usuariosFiltrados);
     } catch (err) {
       setError(
-        "Error al cargar usuarios. Verifica que el servidor esté corriendo."
+        "Error al cargar usuarios. Verifica que el servidor esté corriendo.",
       );
     }
   };
 
   const openModal = (
     type: "add" | "edit",
-    parcela?: ParcelaWithResponsable
+    parcela?: ParcelaWithResponsable,
   ) => {
     setModalType(type);
     setSelectedParcela(parcela || null);
@@ -234,7 +234,7 @@ function Parcelas() {
       } catch (error) {
         await SweetAlert.errorOperation(
           "eliminar el responsable",
-          error instanceof Error ? error.message : "Error desconocido"
+          error instanceof Error ? error.message : "Error desconocido",
         );
       } finally {
         setOperationLoading(false);
@@ -273,7 +273,7 @@ function Parcelas() {
 
         await SweetAlert.successAssign(
           `la parcela "${nombre}"`,
-          "el responsable seleccionado"
+          "el responsable seleccionado",
         );
 
         await fetchParcelas();
@@ -285,7 +285,7 @@ function Parcelas() {
         const id_usuario = parseInt(
           usuarioRef.current?.value ||
             selectedParcela.responsable?.id.toString() ||
-            "0"
+            "0",
         );
 
         if (!nombre) {
@@ -328,7 +328,7 @@ function Parcelas() {
         modalType === "add"
           ? "asignar el responsable"
           : "actualizar la parcela",
-        err.message || "Ocurrió un error al procesar la solicitud"
+        err.message || "Ocurrió un error al procesar la solicitud",
       );
     } finally {
       setOperationLoading(false);
@@ -352,7 +352,7 @@ function Parcelas() {
             .includes(searchTerm.toLowerCase()) ||
           p.responsable?.persona?.apellido_paterno
             ?.toLowerCase()
-            .includes(searchTerm.toLowerCase())
+            .includes(searchTerm.toLowerCase()),
       );
     }
 
@@ -403,7 +403,7 @@ function Parcelas() {
                       value: number;
                       unit: string;
                       timestamp: string;
-                      coords: { lat: number; lon: number };
+                      coords: { lat: number; lng: number };
                       type: string;
                       _id?: string;
                       parcelaId: string;
@@ -421,7 +421,10 @@ function Parcelas() {
                               value: reading.value,
                               unit: reading.unit,
                               timestamp: reading.timestamp,
-                              coords: reading.coords || p.coords,
+                              coords: {
+                                lat: (reading.coords || p.coords).lat,
+                                lng: (reading.coords || p.coords).lon,
+                              },
                               type: reading.type || sensorType,
                               parcelaId: p._id,
                               nombre: p.nombre,
@@ -430,7 +433,7 @@ function Parcelas() {
                             });
                           });
                         }
-                      }
+                      },
                     );
 
                     // Si no hay sensores, crear uno por defecto
@@ -439,7 +442,10 @@ function Parcelas() {
                         value: 0,
                         unit: "°C",
                         timestamp: p.timestamp,
-                        coords: p.coords,
+                        coords: {
+                          lat: p.coords.lat,
+                          lng: p.coords.lon,
+                        },
                         type: "temperatura",
                         parcelaId: p._id,
                         nombre: p.nombre,
@@ -454,20 +460,20 @@ function Parcelas() {
                   showActions={true}
                   onEditParcela={(sensor: any) => {
                     const originalParcela = parcelas.find(
-                      (p) => p._id === sensor.parcelaId
+                      (p) => p._id === sensor.parcelaId,
                     );
                     if (originalParcela) openModal("edit", originalParcela);
                   }}
                   onDeleteParcela={(sensor: any) => {
                     const originalParcela = parcelas.find(
-                      (p) => p._id === sensor.parcelaId
+                      (p) => p._id === sensor.parcelaId,
                     );
                     if (originalParcela)
                       handleDeleteResponsable(originalParcela);
                   }}
                   onAddResponsable={(sensor: any) => {
                     const originalParcela = parcelas.find(
-                      (p) => p._id === sensor.parcelaId
+                      (p) => p._id === sensor.parcelaId,
                     );
                     if (originalParcela) openModal("add", originalParcela);
                   }}
@@ -627,7 +633,7 @@ function Parcelas() {
                                 const availableSensor = sensorTypes.find(
                                   (type) =>
                                     parcela.sensores?.[type]?.[0]?.value !==
-                                    undefined
+                                    undefined,
                                 );
 
                                 if (
@@ -678,14 +684,14 @@ function Parcelas() {
                                           lon: parcela.coords.lon,
                                           zoom: 16,
                                         },
-                                      })
+                                      }),
                                     );
 
                                     // Luego hacer scroll suave hacia el mapa
                                     setTimeout(() => {
                                       const mapaElement =
                                         document.querySelector(
-                                          ".leaflet-container"
+                                          ".leaflet-container",
                                         );
                                       if (mapaElement) {
                                         mapaElement.scrollIntoView({
@@ -697,7 +703,7 @@ function Parcelas() {
                                   }}
                                   className="text-blue-600 hover:text-blue-900 text-base font-medium transition-all duration-200 hover:scale-110 transform hover:bg-blue-50 rounded px-1 py-0.5"
                                   title={`Ver parcela en el mapa (${parcela.coords.lat.toFixed(
-                                    4
+                                    4,
                                   )}, ${parcela.coords.lon.toFixed(4)})`}
                                   disabled={loading || operationLoading}
                                 >
@@ -862,7 +868,7 @@ function Parcelas() {
                             selectedParcela._id
                           ) {
                             const coords = parseCoordinatesFromId(
-                              selectedParcela._id
+                              selectedParcela._id,
                             );
                             return coords.lat;
                           }
@@ -886,7 +892,7 @@ function Parcelas() {
                             selectedParcela._id
                           ) {
                             const coords = parseCoordinatesFromId(
-                              selectedParcela._id
+                              selectedParcela._id,
                             );
                             return coords.lon;
                           }
@@ -961,8 +967,8 @@ function Parcelas() {
                 {modalType === "add"
                   ? "Asignando responsable a la parcela"
                   : modalType === "edit"
-                  ? "Actualizando información de la parcela"
-                  : "Eliminando responsable de la parcela"}
+                    ? "Actualizando información de la parcela"
+                    : "Eliminando responsable de la parcela"}
               </p>
 
               <div className="flex items-center justify-center space-x-1">

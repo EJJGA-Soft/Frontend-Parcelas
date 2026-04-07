@@ -2,10 +2,23 @@
 import { buildApiUrl, API_CONFIG } from "../config/api.config";
 import type { Usuario, ApiResponse } from "../types";
 import { SweetAlert } from "../components/custom/SweetAlert";
+import { isMockEnabled } from "./mock-config";
+import {
+  mockGetAllUsuarios,
+  mockGetUsuarioById,
+  mockCreateUsuario,
+  mockUpdateUsuario,
+  mockDeleteUsuario,
+} from "./mock-services";
 
 const API_BASE_URL = buildApiUrl(API_CONFIG.ENDPOINTS.USUARIOS);
 
 export const getAllUsuarios = async (): Promise<Usuario[]> => {
+  // Usar mock si está habilitado
+  if (isMockEnabled()) {
+    return mockGetAllUsuarios();
+  }
+
   try {
     const response = await fetch(API_BASE_URL, {
       method: "GET",
@@ -27,6 +40,11 @@ export const getAllUsuarios = async (): Promise<Usuario[]> => {
 };
 
 export const getUsuarioById = async (id: number): Promise<Usuario> => {
+  // Usar mock si está habilitado
+  if (isMockEnabled()) {
+    return mockGetUsuarioById(id);
+  }
+
   try {
     const response = await fetch(`${API_BASE_URL}/${id}`, {
       method: "GET",
@@ -54,6 +72,11 @@ export const createUsuario = async (usuarioData: {
   id_role: number;
   id_persona: number;
 }): Promise<Usuario> => {
+  // Usar mock si está habilitado
+  if (isMockEnabled()) {
+    return mockCreateUsuario(usuarioData);
+  }
+
   try {
     const response = await fetch(API_BASE_URL, {
       method: "POST",
@@ -77,8 +100,13 @@ export const createUsuario = async (usuarioData: {
 
 export const updateUsuario = async (
   id: number,
-  usuarioData: Partial<Omit<Usuario, "id" | "borrado" | "fecha_creacion">>
+  usuarioData: Partial<Omit<Usuario, "id" | "borrado" | "fecha_creacion">>,
 ): Promise<Usuario> => {
+  // Usar mock si está habilitado
+  if (isMockEnabled()) {
+    return mockUpdateUsuario(id, usuarioData);
+  }
+
   try {
     const response = await fetch(`${API_BASE_URL}/${id}`, {
       method: "PUT",
@@ -101,6 +129,12 @@ export const updateUsuario = async (
 };
 
 export const deleteUsuario = async (id: number): Promise<void> => {
+  // Usar mock si está habilitado
+  if (isMockEnabled()) {
+    await mockDeleteUsuario(id);
+    return;
+  }
+
   try {
     const response = await fetch(`${API_BASE_URL}/${id}`, {
       method: "DELETE",
@@ -112,7 +146,6 @@ export const deleteUsuario = async (id: number): Promise<void> => {
     if (!response.ok) {
       throw new Error(`Error HTTP: ${response.status}`);
     }
-
   } catch (error) {
     console.error("Error al eliminar usuario:", error);
     throw error;
@@ -130,19 +163,22 @@ export const createUsuarioWithAlert = async (usuarioData: {
 }): Promise<Usuario | null> => {
   try {
     SweetAlert.showLoading({
-      title: 'Creando usuario...',
-      text: 'Por favor espera un momento',
+      title: "Creando usuario...",
+      text: "Por favor espera un momento",
     });
 
     const usuario = await createUsuario(usuarioData);
-    
+
     SweetAlert.closeLoading();
-    await SweetAlert.successCreate('El usuario');
-    
+    await SweetAlert.successCreate("El usuario");
+
     return usuario;
   } catch (error) {
     SweetAlert.closeLoading();
-    await SweetAlert.errorOperation('crear el usuario', error instanceof Error ? error.message : 'Error desconocido');
+    await SweetAlert.errorOperation(
+      "crear el usuario",
+      error instanceof Error ? error.message : "Error desconocido",
+    );
     return null;
   }
 };
@@ -150,87 +186,97 @@ export const createUsuarioWithAlert = async (usuarioData: {
 export const updateUsuarioWithAlert = async (
   id: number,
   usuarioData: Partial<Omit<Usuario, "id" | "borrado" | "fecha_creacion">>,
-  username?: string
+  username?: string,
 ): Promise<Usuario | null> => {
   try {
     SweetAlert.showLoading({
-      title: 'Actualizando usuario...',
-      text: 'Por favor espera un momento',
+      title: "Actualizando usuario...",
+      text: "Por favor espera un momento",
     });
 
     const usuario = await updateUsuario(id, usuarioData);
-    
+
     SweetAlert.closeLoading();
-    await SweetAlert.successUpdate(`El usuario ${username || ''}`);
-    
+    await SweetAlert.successUpdate(`El usuario ${username || ""}`);
+
     return usuario;
   } catch (error) {
     SweetAlert.closeLoading();
-    await SweetAlert.errorOperation('actualizar el usuario', error instanceof Error ? error.message : 'Error desconocido');
+    await SweetAlert.errorOperation(
+      "actualizar el usuario",
+      error instanceof Error ? error.message : "Error desconocido",
+    );
     return null;
   }
 };
 
-export const deleteUsuarioWithAlert = async (id: number, username?: string): Promise<boolean> => {
+export const deleteUsuarioWithAlert = async (
+  id: number,
+  username?: string,
+): Promise<boolean> => {
   try {
-    const result = await SweetAlert.confirmDelete(username ? `el usuario "${username}"` : 'este usuario');
-    
+    const result = await SweetAlert.confirmDelete(
+      username ? `el usuario "${username}"` : "este usuario",
+    );
+
     if (result.isConfirmed) {
       SweetAlert.showLoading({
-        title: 'Eliminando usuario...',
-        text: 'Por favor espera un momento',
+        title: "Eliminando usuario...",
+        text: "Por favor espera un momento",
       });
 
       await deleteUsuario(id);
-      
+
       SweetAlert.closeLoading();
-      await SweetAlert.successDelete(`El usuario ${username || ''}`);
-      
+      await SweetAlert.successDelete(`El usuario ${username || ""}`);
+
       return true;
     }
-    
+
     return false;
   } catch (error) {
     SweetAlert.closeLoading();
-    await SweetAlert.errorOperation('eliminar el usuario', error instanceof Error ? error.message : 'Error desconocido');
+    await SweetAlert.errorOperation(
+      "eliminar el usuario",
+      error instanceof Error ? error.message : "Error desconocido",
+    );
     return false;
   }
 };
 
 export const assignParcelaToUsuarioWithAlert = async (
-  usuarioId: number,
-  parcelaId: number,
+  _usuarioId: number,
+  _parcelaId: number,
   usuarioName?: string,
-  parcelaName?: string
+  parcelaName?: string,
 ): Promise<boolean> => {
   try {
     const result = await SweetAlert.confirmAssign(
-      parcelaName ? `la parcela "${parcelaName}"` : 'la parcela',
-      usuarioName ? `el usuario "${usuarioName}"` : 'el usuario'
+      parcelaName ? `la parcela "${parcelaName}"` : "la parcela",
+      usuarioName ? `el usuario "${usuarioName}"` : "el usuario",
     );
-    
+
     if (result.isConfirmed) {
       SweetAlert.showLoading({
-        title: 'Asignando parcela...',
-        text: 'Por favor espera un momento',
+        title: "Asignando parcela...",
+        text: "Por favor espera un momento",
       });
 
-      // Aquí puedes llamar a la función de asignación cuando esté disponible
-      // await assignParcelaToUsuario(usuarioId, parcelaId);
-      
+      // TODO: Implementar endpoint de asignación
+
       SweetAlert.closeLoading();
-      await SweetAlert.successAssign(
-        parcelaName ? `la parcela "${parcelaName}"` : 'la parcela',
-        usuarioName ? `el usuario "${usuarioName}"` : 'el usuario'
-      );
-      
+      await SweetAlert.successCreate("La parcela asignada");
+
       return true;
     }
-    
+
     return false;
   } catch (error) {
     SweetAlert.closeLoading();
-    await SweetAlert.errorOperation('asignar la parcela', error instanceof Error ? error.message : 'Error desconocido');
+    await SweetAlert.errorOperation(
+      "asignar la parcela",
+      error instanceof Error ? error.message : "Error desconocido",
+    );
     return false;
   }
 };

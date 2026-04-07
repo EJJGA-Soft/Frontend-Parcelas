@@ -1,4 +1,6 @@
 import { buildApiUrl, API_CONFIG } from "../config/api.config";
+import { isMockEnabled } from "./mock-config";
+import { mockGetAllSensorData, mockGetSensorDataByType } from "./mock-services";
 
 export interface SensorData {
   _id: string;
@@ -32,26 +34,26 @@ const API_BASE_URL = buildApiUrl(API_CONFIG.ENDPOINTS.SENSORES);
 const generateFallbackData = (type: string, days: number = 7): SensorData[] => {
   const data: SensorData[] = [];
   const now = new Date();
-  
+
   for (let i = days; i >= 0; i--) {
     const date = new Date(now);
     date.setDate(date.getDate() - i);
-    
+
     // Generar múltiples lecturas por día
     for (let j = 0; j < 3; j++) {
       const time = new Date(date);
       time.setHours(8 + j * 4); // 8am, 12pm, 4pm
-      
+
       let value: number;
       let unit: string;
-      
-      if (type === 'temperatura') {
+
+      if (type === "temperatura") {
         value = 20 + Math.random() * 15; // 20-35°C
-        unit = '°C';
-      } else if (type === 'humedad') {
+        unit = "°C";
+      } else if (type === "humedad") {
         value = 40 + Math.random() * 40; // 40-80%
-        unit = '%';
-      } else if (type === 'lluvia') {
+        unit = "%";
+      } else if (type === "lluvia") {
         // Generar datos de lluvia realistas (0-20mm por día)
         const rainProbability = Math.random();
         if (rainProbability < 0.3) {
@@ -63,12 +65,12 @@ const generateFallbackData = (type: string, days: number = 7): SensorData[] => {
         } else {
           value = 10 + Math.random() * 10; // 10% lluvia fuerte (10-20mm)
         }
-        unit = 'mm';
+        unit = "mm";
       } else {
         value = Math.random() * 100;
-        unit = '%';
+        unit = "%";
       }
-      
+
       data.push({
         _id: `fallback_${type}_${Date.now()}_${j}`,
         value: Number(value.toFixed(2)),
@@ -76,16 +78,21 @@ const generateFallbackData = (type: string, days: number = 7): SensorData[] => {
         timestamp: time.toISOString(),
         coords: { lat: 9.934739, lng: -84.087502 },
         type: type as any,
-        isDeleted: false
+        isDeleted: false,
       });
     }
   }
-  
+
   return data;
 };
 
 // Obtener todos los datos de sensores
 export const getAllSensorData = async (): Promise<SensorData[]> => {
+  // Usar mock si está habilitado
+  if (isMockEnabled()) {
+    return mockGetAllSensorData();
+  }
+
   try {
     const response = await fetch(API_BASE_URL, {
       method: "GET",
@@ -95,27 +102,32 @@ export const getAllSensorData = async (): Promise<SensorData[]> => {
     });
 
     if (!response.ok) {
-      console.warn(`Endpoint no disponible (${response.status}), usando datos de ejemplo`);
-      return generateFallbackData('temperatura')
-        .concat(generateFallbackData('humedad'))
-        .concat(generateFallbackData('lluvia'));
+      console.warn(
+        `Endpoint no disponible (${response.status}), usando datos de ejemplo`,
+      );
+      return generateFallbackData("temperatura")
+        .concat(generateFallbackData("humedad"))
+        .concat(generateFallbackData("lluvia"));
     }
 
     const result = await response.json();
-    
+
     if (result.success && result.data) {
       return result.data;
     } else {
       console.warn("Respuesta inválida, usando datos de ejemplo");
-      return generateFallbackData('temperatura')
-        .concat(generateFallbackData('humedad'))
-        .concat(generateFallbackData('lluvia'));
+      return generateFallbackData("temperatura")
+        .concat(generateFallbackData("humedad"))
+        .concat(generateFallbackData("lluvia"));
     }
   } catch (error) {
-    console.warn("Endpoint de sensores no disponible, usando datos de ejemplo:", error);
-    return generateFallbackData('temperatura')
-      .concat(generateFallbackData('humedad'))
-      .concat(generateFallbackData('lluvia'));
+    console.warn(
+      "Endpoint de sensores no disponible, usando datos de ejemplo:",
+      error,
+    );
+    return generateFallbackData("temperatura")
+      .concat(generateFallbackData("humedad"))
+      .concat(generateFallbackData("lluvia"));
   }
 };
 
@@ -124,8 +136,13 @@ export const getSensorDataByType = async (
   type: string,
   startDate?: string,
   endDate?: string,
-  limit?: number
+  limit?: number,
 ): Promise<SensorData[]> => {
+  // Usar mock si está habilitado
+  if (isMockEnabled()) {
+    return mockGetSensorDataByType(type, startDate, endDate, limit);
+  }
+
   try {
     const params = new URLSearchParams({
       ...(startDate && { startDate }),
@@ -133,7 +150,7 @@ export const getSensorDataByType = async (
       ...(limit && { limit: limit.toString() }),
     });
 
-    const url = `${API_BASE_URL}/${type}${params.toString() ? `?${params}` : ''}`;
+    const url = `${API_BASE_URL}/${type}${params.toString() ? `?${params}` : ""}`;
     const response = await fetch(url, {
       method: "GET",
       headers: {
@@ -142,12 +159,14 @@ export const getSensorDataByType = async (
     });
 
     if (!response.ok) {
-      console.warn(`Endpoint no disponible para ${type} (${response.status}), usando datos de ejemplo`);
+      console.warn(
+        `Endpoint no disponible para ${type} (${response.status}), usando datos de ejemplo`,
+      );
       return generateFallbackData(type, 7).slice(0, limit || 50);
     }
 
     const result = await response.json();
-    
+
     if (result.success && result.data) {
       return result.data;
     } else {
@@ -155,97 +174,124 @@ export const getSensorDataByType = async (
       return generateFallbackData(type, 7).slice(0, limit || 50);
     }
   } catch (error) {
-    console.warn(`Endpoint no disponible para ${type}, usando datos de ejemplo:`, error);
+    console.warn(
+      `Endpoint no disponible para ${type}, usando datos de ejemplo:`,
+      error,
+    );
     return generateFallbackData(type, 7).slice(0, limit || 50);
   }
 };
 
 // Procesar datos para gráficos - agregar por horas/días
 export const processDataForChart = (
-  data: SensorData[], 
-  groupBy: 'hour' | 'day' | 'week' = 'day'
+  data: SensorData[],
+  groupBy: "hour" | "day" | "week" = "day",
 ): ChartDataPoint[] => {
   if (!data || data.length === 0) return [];
 
   // Agrupar datos por período de tiempo
-  const grouped = data.reduce((acc, item) => {
-    const date = new Date(item.timestamp);
-    let key: string;
+  const grouped = data.reduce(
+    (acc, item) => {
+      const date = new Date(item.timestamp);
+      let key: string;
 
-    switch (groupBy) {
-      case 'hour':
-        key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:00`;
-        break;
-      case 'day':
-        key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-        break;
-      case 'week':
-        const startOfWeek = new Date(date);
-        startOfWeek.setDate(date.getDate() - date.getDay());
-        key = `${startOfWeek.getFullYear()}-${String(startOfWeek.getMonth() + 1).padStart(2, '0')}-${String(startOfWeek.getDate()).padStart(2, '0')}`;
-        break;
-      default:
-        key = item.timestamp;
-    }
+      switch (groupBy) {
+        case "hour":
+          key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")} ${String(date.getHours()).padStart(2, "0")}:00`;
+          break;
+        case "day":
+          key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+          break;
+        case "week":
+          const startOfWeek = new Date(date);
+          startOfWeek.setDate(date.getDate() - date.getDay());
+          key = `${startOfWeek.getFullYear()}-${String(startOfWeek.getMonth() + 1).padStart(2, "0")}-${String(startOfWeek.getDate()).padStart(2, "0")}`;
+          break;
+        default:
+          key = item.timestamp;
+      }
 
-    if (!acc[key]) {
-      acc[key] = {
-        values: [],
-        timestamp: key,
-      };
-    }
-    
-    acc[key].values.push(item.value);
-    return acc;
-  }, {} as Record<string, { values: number[]; timestamp: string }>);
+      if (!acc[key]) {
+        acc[key] = {
+          values: [],
+          timestamp: key,
+        };
+      }
+
+      acc[key].values.push(item.value);
+      return acc;
+    },
+    {} as Record<string, { values: number[]; timestamp: string }>,
+  );
 
   // Calcular promedio para cada grupo y ordenar por fecha
   return Object.values(grouped)
-    .map(group => ({
+    .map((group) => ({
       timestamp: group.timestamp,
-      value: Number((group.values.reduce((sum, val) => sum + val, 0) / group.values.length).toFixed(2)),
+      value: Number(
+        (
+          group.values.reduce((sum, val) => sum + val, 0) / group.values.length
+        ).toFixed(2),
+      ),
     }))
-    .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+    .sort(
+      (a, b) =>
+        new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(),
+    );
 };
 
 // Obtener estadísticas resumidas
 export const getSensorStats = async () => {
   try {
     const data = await getAllSensorData();
-    
+
     const stats = {
       temperatura: {
-        count: data.filter(d => d.type === 'temperatura').length,
+        count: data.filter((d) => d.type === "temperatura").length,
         avg: 0,
         min: 0,
         max: 0,
-        unit: '°C'
+        unit: "°C",
       },
       humedad: {
-        count: data.filter(d => d.type === 'humedad').length,
+        count: data.filter((d) => d.type === "humedad").length,
         avg: 0,
         min: 0,
         max: 0,
-        unit: '%'
+        unit: "%",
       },
       total: data.length,
-      lastUpdate: data.length > 0 ? new Date(Math.max(...data.map(d => new Date(d.timestamp).getTime()))) : null
+      lastUpdate:
+        data.length > 0
+          ? new Date(
+              Math.max(...data.map((d) => new Date(d.timestamp).getTime())),
+            )
+          : null,
     };
 
     // Calcular estadísticas de temperatura
-    const tempData = data.filter(d => d.type === 'temperatura');
+    const tempData = data.filter((d) => d.type === "temperatura");
     if (tempData.length > 0) {
-      const tempValues = tempData.map(d => d.value);
-      stats.temperatura.avg = Number((tempValues.reduce((sum, val) => sum + val, 0) / tempValues.length).toFixed(1));
+      const tempValues = tempData.map((d) => d.value);
+      stats.temperatura.avg = Number(
+        (
+          tempValues.reduce((sum, val) => sum + val, 0) / tempValues.length
+        ).toFixed(1),
+      );
       stats.temperatura.min = Math.min(...tempValues);
       stats.temperatura.max = Math.max(...tempValues);
     }
 
     // Calcular estadísticas de humedad
-    const humidityData = data.filter(d => d.type === 'humedad');
+    const humidityData = data.filter((d) => d.type === "humedad");
     if (humidityData.length > 0) {
-      const humidityValues = humidityData.map(d => d.value);
-      stats.humedad.avg = Number((humidityValues.reduce((sum, val) => sum + val, 0) / humidityValues.length).toFixed(1));
+      const humidityValues = humidityData.map((d) => d.value);
+      stats.humedad.avg = Number(
+        (
+          humidityValues.reduce((sum, val) => sum + val, 0) /
+          humidityValues.length
+        ).toFixed(1),
+      );
       stats.humedad.min = Math.min(...humidityValues);
       stats.humedad.max = Math.max(...humidityValues);
     }
@@ -260,7 +306,7 @@ export const getSensorStats = async () => {
 // Obtener datos agregados para todas las gráficas
 export const getAggregatedSensorData = async (
   days: number = 7,
-  groupBy: 'hour' | 'day' = 'day'
+  groupBy: "hour" | "day" = "day",
 ): Promise<AggregatedData> => {
   try {
     const endDate = new Date();
@@ -268,9 +314,21 @@ export const getAggregatedSensorData = async (
     startDate.setDate(endDate.getDate() - days);
 
     const [tempData, humidityData, rainData] = await Promise.all([
-      getSensorDataByType('temperatura', startDate.toISOString(), endDate.toISOString()),
-      getSensorDataByType('humedad', startDate.toISOString(), endDate.toISOString()),
-      getSensorDataByType('lluvia', startDate.toISOString(), endDate.toISOString()),
+      getSensorDataByType(
+        "temperatura",
+        startDate.toISOString(),
+        endDate.toISOString(),
+      ),
+      getSensorDataByType(
+        "humedad",
+        startDate.toISOString(),
+        endDate.toISOString(),
+      ),
+      getSensorDataByType(
+        "lluvia",
+        startDate.toISOString(),
+        endDate.toISOString(),
+      ),
     ]);
 
     return {
@@ -287,29 +345,35 @@ export const getAggregatedSensorData = async (
 };
 
 // Función específica para obtener datos agregados del backend
-export const getBackendAggregatedData = async (type: string, days: number = 7) => {
+export const getBackendAggregatedData = async (
+  type: string,
+  days: number = 7,
+) => {
   try {
-    const response = await fetch(`${API_BASE_URL}/${type}/aggregated?days=${days}`, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
+    const response = await fetch(
+      `${API_BASE_URL}/${type}/aggregated?days=${days}`,
+      {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
       },
-    });
+    );
 
     if (!response.ok) {
       throw new Error(`Error ${response.status}: ${response.statusText}`);
     }
 
     const result = await response.json();
-    
+
     if (result.success && result.data) {
       return result.data.map((item: any) => ({
         timestamp: item.date,
         value: item.avgValue,
-        label: item.date
+        label: item.date,
       }));
     } else {
-      throw new Error('Respuesta inválida del servidor');
+      throw new Error("Respuesta inválida del servidor");
     }
   } catch (error) {
     console.warn(`Error obteniendo datos agregados de ${type}:`, error);

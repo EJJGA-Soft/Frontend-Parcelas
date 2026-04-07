@@ -1,6 +1,6 @@
-import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
-import { loginUser, verifyToken, logoutUser } from '../services/auth.service';
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import { loginUser, verifyToken, logoutUser } from "../services/auth.service";
 
 interface User {
   id: string;
@@ -40,24 +40,28 @@ export const useAuthStore = create<AuthState>()(
 
           const response = await loginUser(credentials);
 
-          if (response.success && response.data?.token && response.data?.usuario) {
+          if (
+            response.success &&
+            response.data?.token &&
+            response.data?.usuario
+          ) {
             const apiUser = response.data.usuario;
             const user: User = {
               id: apiUser.id.toString(),
               username: apiUser.username,
               email: apiUser.email,
-              role: apiUser.Tbl_Roles.nombre
+              role: apiUser.Tbl_Roles?.nombre || "Usuario",
             };
 
             set({
               isAuthenticated: true,
               user,
               token: response.data.token,
-              isLoading: false
+              isLoading: false,
             });
 
             // Guardar en localStorage también para compatibilidad
-            localStorage.setItem('token', response.data.token);
+            localStorage.setItem("token", response.data.token);
 
             return true;
           } else {
@@ -65,31 +69,31 @@ export const useAuthStore = create<AuthState>()(
             return false;
           }
         } catch (error) {
-          console.error('Error en login:', error);
+          console.error("Error en login:", error);
           set({ isLoading: false });
           return false;
         }
       },
 
       logout: async () => {
-        const currentToken = localStorage.getItem('token');
-        
+        const currentToken = localStorage.getItem("token");
+
         if (currentToken) {
           try {
             await logoutUser(currentToken);
           } catch (error) {
-            console.error('Error en logout del servidor:', error);
+            console.error("Error en logout del servidor:", error);
           }
         }
 
         set({
           isAuthenticated: false,
           user: null,
-          token: null
+          token: null,
         });
-        
+
         // Limpiar localStorage
-        localStorage.removeItem('token');
+        localStorage.removeItem("token");
       },
 
       setUser: (user) => {
@@ -98,11 +102,11 @@ export const useAuthStore = create<AuthState>()(
 
       setToken: (token) => {
         set({ token });
-        localStorage.setItem('token', token);
+        localStorage.setItem("token", token);
       },
 
       checkAuth: async () => {
-        const token = localStorage.getItem('token');
+        const token = localStorage.getItem("token");
         if (token) {
           try {
             const response = await verifyToken(token);
@@ -112,49 +116,49 @@ export const useAuthStore = create<AuthState>()(
                 id: apiUser.id.toString(),
                 username: apiUser.username,
                 email: apiUser.email,
-                role: apiUser.Tbl_Roles.nombre
+                role: apiUser.Tbl_Roles?.nombre || "Usuario",
               };
 
               set({
                 isAuthenticated: true,
                 user,
-                token
+                token,
               });
             } else {
               // Token inválido, limpiar estado
               set({
                 isAuthenticated: false,
                 user: null,
-                token: null
+                token: null,
               });
-              localStorage.removeItem('token');
+              localStorage.removeItem("token");
             }
           } catch (error) {
-            console.error('Error al verificar token:', error);
+            console.error("Error al verificar token:", error);
             // Token inválido o error de red, limpiar estado
             set({
               isAuthenticated: false,
               user: null,
-              token: null
+              token: null,
             });
-            localStorage.removeItem('token');
+            localStorage.removeItem("token");
           }
         } else {
           set({
             isAuthenticated: false,
             user: null,
-            token: null
+            token: null,
           });
         }
-      }
+      },
     }),
     {
-      name: 'auth-storage', // nombre para localStorage
-      partialize: (state) => ({ 
+      name: "auth-storage", // nombre para localStorage
+      partialize: (state) => ({
         isAuthenticated: state.isAuthenticated,
         user: state.user,
-        token: state.token 
-      })
-    }
-  )
+        token: state.token,
+      }),
+    },
+  ),
 );

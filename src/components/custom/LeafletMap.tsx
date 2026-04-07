@@ -12,7 +12,7 @@ interface SensorData {
   timestamp: string;
   coords: {
     lat: number;
-    lon: number;
+    lng: number;
   };
   type: string;
   // Metadatos adicionales para las acciones
@@ -208,7 +208,7 @@ export default function LeafletMap({
         }
 
         const selectElement = document.getElementById(
-          `action-select-${index}`
+          `action-select-${index}`,
         ) as HTMLSelectElement;
         if (selectElement) {
           selectElement.value = "";
@@ -218,7 +218,7 @@ export default function LeafletMap({
 
     // Procesar marcadores directamente
     parcelas.forEach((sensor, index) => {
-      const marker = (L as any).marker([sensor.coords.lat, sensor.coords.lon], {
+      const marker = (L as any).marker([sensor.coords.lat, sensor.coords.lng], {
         icon: parcelaIcon,
       });
 
@@ -259,8 +259,8 @@ export default function LeafletMap({
             <div style="display: flex; justify-content: space-between;">
               <span style="font-weight: 600; color: #6b7280;">Valor:</span> 
               <span style="color: #374151; font-weight: 500;">${sensor.value}${
-        sensor.unit
-      }</span>
+                sensor.unit
+              }</span>
             </div>
             <div style="display: flex; justify-content: space-between;">
               <span style="font-weight: 600; color: #6b7280;">Fecha:</span> 
@@ -279,8 +279,8 @@ export default function LeafletMap({
             <div style="display: flex; justify-content: space-between; font-size: 12px;">
               <span style="font-weight: 600; color: #6b7280;">Coordenadas:</span>
               <span style="color: #9ca3af;">Lat: ${sensor.coords.lat.toFixed(
-                6
-              )}, Lng: ${sensor.coords.lon.toFixed(6)}</span>
+                6,
+              )}, Lng: ${sensor.coords.lng.toFixed(6)}</span>
             </div>
           </div>
           
@@ -359,7 +359,7 @@ export default function LeafletMap({
               ).getLatLng();
               const distance = Math.sqrt(
                 Math.pow(markerLatLng.lat - lat, 2) +
-                  Math.pow(markerLatLng.lng - lon, 2)
+                  Math.pow(markerLatLng.lng - lon, 2),
               );
 
               if (distance < minDistance && distance < 0.001) {
