@@ -3,7 +3,6 @@ import {
   getParcelasEliminadas,
   type LogEntry,
 } from "../../services/logs.service";
-import { FiSearch } from "react-icons/fi";
 import { CgFileDocument } from "react-icons/cg";
 
 interface HistoryCardProps {
@@ -135,7 +134,11 @@ function HistoryCard({ className = "" }: HistoryCardProps) {
                     {getUsuarioInfo(log)}
                   </p>
                   <p className="text-xs text-black-500">
-                    {formatFecha(log.fecha || log.fecha_creacion || new Date().toISOString())}
+                    {formatFecha(
+                      log.fecha ||
+                        log.fecha_creacion ||
+                        new Date().toISOString(),
+                    )}
                   </p>
                 </div>
               </div>

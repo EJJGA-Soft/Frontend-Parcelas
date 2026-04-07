@@ -1,18 +1,31 @@
-import { Mail, Lock, Eye, EyeOff, MapPin } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, MapPin, Users } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../../stores/auth.store";
+import { MOCK_USUARIOS } from "../../services/mock-data";
+import { isMockEnabled } from "../../services/mock-config";
 
 const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [selectedUser, setSelectedUser] = useState("");
   const [error, setError] = useState("");
   const navigate = useNavigate();
   const { login, isLoading } = useAuthStore();
 
   const togglePasswordVisibility = () => {
     setShowPassword(!showPassword);
+  };
+
+  // Manejar selección de usuario mock
+  const handleUserSelect = (usuarioEmail: string) => {
+    const usuario = MOCK_USUARIOS.find((u) => u.email === usuarioEmail);
+    if (usuario) {
+      setSelectedUser(usuarioEmail);
+      setEmail(usuarioEmail);
+      setPassword("demo123"); // Contraseña dummy para demo
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -57,6 +70,31 @@ const Login = () => {
           <h2 className="text-2xl font-bold text-white mb-6 text-center">
             Iniciar Sesión
           </h2>
+
+          {/* Selector de usuarios mock - Solo mostrar si mock está habilitado */}
+          {isMockEnabled() && (
+            <div className="mb-6 p-4 bg-green-500/20 border border-green-500/50 rounded-xl">
+              <label className="flex items-center gap-2 text-sm font-semibold text-white mb-3">
+                <Users className="w-4 h-4" />
+                Usuarios Demo Disponibles
+              </label>
+              <select
+                value={selectedUser}
+                onChange={(e) => handleUserSelect(e.target.value)}
+                className="w-full px-4 py-2 bg-white/10 text-white border border-green-500/50 rounded-lg focus:outline-none focus:border-green-400 text-sm"
+              >
+                <option value="">
+                  Seleccionar un usuario para autocompletar...
+                </option>
+                {MOCK_USUARIOS.map((usuario) => (
+                  <option key={usuario.id} value={usuario.email}>
+                    {usuario.Tbl_Persona?.nombre}{" "}
+                    {usuario.Tbl_Persona?.apellido_paterno} ({usuario.email})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="space-y-5">
             <div>

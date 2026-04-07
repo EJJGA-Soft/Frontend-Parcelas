@@ -1,6 +1,15 @@
-import { buildApiUrl, API_CONFIG } from '../config/api.config';
+import { buildApiUrl } from "../config/api.config";
+import { isMockEnabled } from "./mock-config";
+import {
+  mockGetParcelasWithResponsables,
+  mockGetParcelasForTable,
+  mockCreateOrUpdateParcelaSQL,
+  mockUpdateParcelaSQL,
+  mockRemoveResponsableFromParcela,
+  mockGetParcelaSQLByMongoId,
+} from "./mock-parcelas-sql";
 
-const API_BASE_URL = buildApiUrl('/api/parcelas-sql');
+const API_BASE_URL = buildApiUrl("/api/parcelas-sql");
 
 export interface ParcelaSQL {
   id: number;
@@ -21,6 +30,15 @@ export interface ParcelaSQL {
   };
 }
 
+// Tipo base para un sensor individual
+interface SensorReading {
+  value: number;
+  unit: string;
+  timestamp: string;
+  coords: { lat: number; lon: number };
+  type: string;
+}
+
 export interface ParcelaWithResponsable {
   _id: string;
   coords: {
@@ -28,13 +46,11 @@ export interface ParcelaWithResponsable {
     lon: number;
   };
   sensores: {
-    temperatura: Array<{
-      value: number;
-      unit: string;
-      timestamp: string;
-      coords: { lat: number; lon: number };
-      type: string;
-    }>;
+    temperatura?: SensorReading[];
+    humedad?: SensorReading[];
+    lluvia?: SensorReading[];
+    radiacion_solar?: SensorReading[];
+    [key: string]: SensorReading[] | undefined;
   };
   timestamp: string;
   isDeleted: boolean;
@@ -60,14 +76,24 @@ export interface ApiResponse<T> {
 }
 
 // Obtener parcelas con responsables (MongoDB + SQL)
-export const getParcelasWithResponsables = async (): Promise<ParcelaWithResponsable[]> => {
+export const getParcelasWithResponsables = async (): Promise<
+  ParcelaWithResponsable[]
+> => {
+  // Usar mock si está habilitado
+  if (isMockEnabled()) {
+    return mockGetParcelasWithResponsables();
+  }
+
   try {
-    const response = await fetch(buildApiUrl('/api/parcelas/with-responsables'), {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
+    const response = await fetch(
+      buildApiUrl("/api/parcelas/with-responsables"),
+      {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
       },
-    });
+    );
 
     if (!response.ok) {
       throw new Error(`Error HTTP: ${response.status}`);
@@ -76,18 +102,23 @@ export const getParcelasWithResponsables = async (): Promise<ParcelaWithResponsa
     const result: ApiResponse<ParcelaWithResponsable[]> = await response.json();
     return result.data;
   } catch (error) {
-    console.error('Error al obtener parcelas con responsables:', error);
+    console.error("Error al obtener parcelas con responsables:", error);
     throw error;
   }
 };
 
 // Obtener parcelas SQL para la tabla (solo las que tienen responsables)
 export const getParcelasForTable = async () => {
+  // Usar mock si está habilitado
+  if (isMockEnabled()) {
+    return mockGetParcelasForTable();
+  }
+
   try {
-    const response = await fetch(buildApiUrl('/api/parcelas-sql/table'), {
-      method: 'GET',
+    const response = await fetch(buildApiUrl("/api/parcelas-sql/table"), {
+      method: "GET",
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
       },
     });
 
@@ -98,18 +129,25 @@ export const getParcelasForTable = async () => {
     const result = await response.json();
     return result.data;
   } catch (error) {
-    console.error('Error al obtener parcelas para tabla:', error);
+    console.error("Error al obtener parcelas para tabla:", error);
     throw error;
   }
 };
 
 // Obtener parcela SQL por ID de MongoDB
-export const getParcelaSQLByMongoId = async (parcelaMg_Id: string): Promise<ParcelaSQL | null> => {
+export const getParcelaSQLByMongoId = async (
+  parcelaMg_Id: string,
+): Promise<ParcelaSQL | null> => {
+  // Usar mock si está habilitado
+  if (isMockEnabled()) {
+    return mockGetParcelaSQLByMongoId(parcelaMg_Id);
+  }
+
   try {
     const response = await fetch(`${API_BASE_URL}/mongo/${parcelaMg_Id}`, {
-      method: 'GET',
+      method: "GET",
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
       },
     });
 
@@ -124,7 +162,7 @@ export const getParcelaSQLByMongoId = async (parcelaMg_Id: string): Promise<Parc
     const result: ApiResponse<ParcelaSQL> = await response.json();
     return result.data;
   } catch (error) {
-    console.error('Error al obtener parcela SQL por MongoDB ID:', error);
+    console.error("Error al obtener parcela SQL por MongoDB ID:", error);
     throw error;
   }
 };
@@ -135,11 +173,16 @@ export const createOrUpdateParcelaSQL = async (data: {
   nombre: string;
   id_usuario?: number;
 }): Promise<ParcelaSQL> => {
+  // Usar mock si está habilitado
+  if (isMockEnabled()) {
+    return mockCreateOrUpdateParcelaSQL(data);
+  }
+
   try {
     const response = await fetch(API_BASE_URL, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
       },
       body: JSON.stringify(data),
     });
@@ -151,21 +194,29 @@ export const createOrUpdateParcelaSQL = async (data: {
     const result: ApiResponse<ParcelaSQL> = await response.json();
     return result.data;
   } catch (error) {
-    console.error('Error al crear/actualizar parcela SQL:', error);
+    console.error("Error al crear/actualizar parcela SQL:", error);
     throw error;
   }
 };
 
 // Actualizar parcela SQL existente
-export const updateParcelaSQL = async (id: number, data: {
-  nombre?: string;
-  id_usuario?: number;
-}): Promise<ParcelaSQL> => {
+export const updateParcelaSQL = async (
+  id: number,
+  data: {
+    nombre?: string;
+    id_usuario?: number;
+  },
+): Promise<ParcelaSQL> => {
+  // Usar mock si está habilitado
+  if (isMockEnabled()) {
+    return mockUpdateParcelaSQL(id, data);
+  }
+
   try {
     const response = await fetch(`${API_BASE_URL}/${id}`, {
-      method: 'PUT',
+      method: "PUT",
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
       },
       body: JSON.stringify(data),
     });
@@ -177,18 +228,27 @@ export const updateParcelaSQL = async (id: number, data: {
     const result: ApiResponse<ParcelaSQL> = await response.json();
     return result.data;
   } catch (error) {
-    console.error('Error al actualizar parcela SQL:', error);
+    console.error("Error al actualizar parcela SQL:", error);
     throw error;
   }
 };
 
 // Eliminar responsable de parcela (borrado lógico)
-export const removeResponsableFromParcela = async (id: number, id_usuario?: number): Promise<void> => {
+export const removeResponsableFromParcela = async (
+  id: number,
+  id_usuario?: number,
+): Promise<void> => {
+  // Usar mock si está habilitado
+  if (isMockEnabled()) {
+    await mockRemoveResponsableFromParcela(id.toString());
+    return;
+  }
+
   try {
     const response = await fetch(`${API_BASE_URL}/${id}`, {
-      method: 'DELETE',
+      method: "DELETE",
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
       },
       body: JSON.stringify({ id_usuario }),
     });
@@ -197,7 +257,7 @@ export const removeResponsableFromParcela = async (id: number, id_usuario?: numb
       throw new Error(`Error HTTP: ${response.status}`);
     }
   } catch (error) {
-    console.error('Error al eliminar responsable de parcela:', error);
+    console.error("Error al eliminar responsable de parcela:", error);
     throw error;
   }
 };

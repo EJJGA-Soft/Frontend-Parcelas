@@ -1,145 +1,89 @@
 import LeafletMap from "./LeafletMap";
 import Card from "../custom/Card.component";
 import { useState, useEffect, useCallback } from "react";
-import type { ApiResponse } from "../../types";
-
-// Nueva estructura de datos agrupados
-interface SensorData {
-  value: number;
-  unit: string;
-  timestamp: string;
-  coords: {
-    lat: number;
-    lon: number;
-  };
-  type: string;
-}
-
-interface GroupedSensorData {
-  coords: {
-    lat: number;
-    lon: number;
-  };
-  sensores: {
-    temperatura?: SensorData[];
-    humedad?: SensorData[];
-    lluvia?: SensorData[];
-    radiacion_solar?: SensorData[];
-  };
-  timestamp: string;
-  isDeleted: boolean;
-}
+import { getAllSensorData } from "../../services/sensors.service";
+import type { SensorData } from "../../services/sensors.service";
 
 interface MapCardProps {
   title: string;
-  apiEndpoint?: string; // URL del endpoint a consumir
+  apiEndpoint?: string; // Ya no se usa, mantenido para retrocompatibilidad
 }
 
-// Datos estáticos como fallback (usando nueva estructura)
-const DEFAULT_PARCELAS: GroupedSensorData[] = [
+// Datos estáticos como fallback
+const DEFAULT_PARCELAS: SensorData[] = [
   {
-    coords: { lat: 9.934739, lon: -84.087502 },
-    sensores: {
-      temperatura: [
-        {
-          value: 25.5,
-          unit: "°C",
-          timestamp: new Date().toISOString(),
-          coords: { lat: 9.934739, lon: -84.087502 },
-          type: "temperatura",
-        },
-      ],
-    },
+    _id: "1",
+    value: 25.5,
+    unit: "°C",
     timestamp: new Date().toISOString(),
+    coords: { lat: 9.934739, lng: -84.087502 },
+    type: "temperatura",
     isDeleted: false,
   },
   {
-    coords: { lat: 9.928739, lon: -84.081502 },
-    sensores: {
-      temperatura: [
-        {
-          value: 23.2,
-          unit: "°C",
-          timestamp: new Date().toISOString(),
-          coords: { lat: 9.928739, lon: -84.081502 },
-          type: "temperatura",
-        },
-      ],
-      humedad: [
-        {
-          value: 68.5,
-          unit: "%",
-          timestamp: new Date().toISOString(),
-          coords: { lat: 9.928739, lon: -84.081502 },
-          type: "humedad",
-        },
-      ],
-    },
+    _id: "2",
+    value: 23.2,
+    unit: "°C",
     timestamp: new Date().toISOString(),
+    coords: { lat: 9.928739, lng: -84.081502 },
+    type: "temperatura",
+    isDeleted: false,
+  },
+  {
+    _id: "3",
+    value: 68.5,
+    unit: "%",
+    timestamp: new Date().toISOString(),
+    coords: { lat: 9.928739, lng: -84.081502 },
+    type: "humedad",
     isDeleted: false,
   },
 ];
-export default function MapCard({ ...props }: MapCardProps) {
-  const [parcelas, setParcelas] = useState<GroupedSensorData[]>([]);
+
+export default function MapCard({ title }: MapCardProps) {
+  const [parcelas, setParcelas] = useState<SensorData[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Función para consumir el endpoint
+  // Función para cargar sensores usando el servicio
   const fetchParcelas = useCallback(async () => {
-    if (!props.apiEndpoint) {
-      // Si no hay endpoint, usar datos estáticos
-      setParcelas(DEFAULT_PARCELAS);
-      setLoading(false);
-      return;
-    }
-
     try {
       setLoading(true);
       setError(null);
 
-      const response = await fetch(props.apiEndpoint);
+      const data = await getAllSensorData();
 
-      if (!response.ok) {
-        throw new Error(`Error ${response.status}: ${response.statusText}`);
-      }
-
-      const data: ApiResponse<GroupedSensorData[]> = await response.json();
-
-      console.log(data.data);
-
-      if (data.data.length > 0) {
-        setParcelas(data.data);
+      if (data && data.length > 0) {
+        setParcelas(data);
       } else {
-        // Si no hay datos válidos, usar fallback
         console.warn("No hay datos disponibles, usando fallback");
         setParcelas(DEFAULT_PARCELAS);
       }
     } catch (err) {
-      console.error("Error al cargar datos del endpoint:", err);
+      console.error("Error al cargar datos de sensores:", err);
       setError(err instanceof Error ? err.message : "Error desconocido");
-      // En caso de error, usar datos estáticos
       setParcelas(DEFAULT_PARCELAS);
     } finally {
       setLoading(false);
     }
-  }, [props.apiEndpoint]);
+  }, []);
 
   // Cargar datos al montar el componente
   useEffect(() => {
     fetchParcelas();
-  }, [props.apiEndpoint, fetchParcelas]);
+  }, [fetchParcelas]);
 
   // Calcular centro del mapa basado en los datos
   const mapCenter: [number, number] =
     parcelas.length > 0
-      ? [parcelas[0].coords.lat, parcelas[0].coords.lon]
+      ? [parcelas[0].coords.lat, parcelas[0].coords.lng]
       : [9.934739, -84.087502];
 
   const mapZoom = 10;
 
   return (
     <>
-      <Card title={props.title} className="">
+      <Card title={title} className="">
         {loading && (
           <div className="flex items-center justify-center h-[500px]">
             <div className="text-white/90">Cargando datos del mapa...</div>
@@ -163,16 +107,7 @@ export default function MapCard({ ...props }: MapCardProps) {
           <LeafletMap
             center={mapCenter}
             zoom={mapZoom}
-            parcelas={
-              parcelas as unknown as Array<{
-                lat: number;
-                lng: number;
-                id: string;
-                name: string;
-                area?: string;
-                status?: string;
-              }>
-            }
+            parcelas={parcelas as any}
             height="h-[500px]"
           />
         )}
